@@ -1,7 +1,10 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ScoreRingGauge } from '@/components/charts/ScoreRingGauge';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useDemoWorkspace } from '@/context/DemoWorkspaceContext';
+import { httpClient } from '@/services/api/httpClient';
+import { ReadinessAssessmentApiDto } from '@/types/api';
 
 const STATUS_BADGE: Record<string, string> = {
   GOOD: 'bg-emerald-100 text-emerald-700',
@@ -11,8 +14,35 @@ const STATUS_BADGE: Record<string, string> = {
 };
 
 export function CreditReadinessPage() {
-  const { selectedBusiness } = useDemoWorkspace();
-  const { readiness } = selectedBusiness;
+  const { selectedBusiness, fallbackProfile, dateRange, apiConnected } =
+    useDemoWorkspace();
+
+  const { data } = useQuery({
+    queryKey: ['assessment', selectedBusiness.id, dateRange.from, dateRange.to],
+    queryFn: async () => {
+      const res = await httpClient.get<ReadinessAssessmentApiDto>(
+        `/businesses/${selectedBusiness.id}/assessments/latest`,
+        { params: { from: dateRange.from, to: dateRange.to } }
+      );
+      return res.data;
+    },
+    enabled: apiConnected,
+  });
+
+  const readiness = data
+    ? {
+        score: data.score ?? 0,
+        maxScore: 100,
+        statusLabel: data.statusLabel,
+        headline: data.headline,
+        summary: data.summary,
+        disclaimer:
+          data.limitations[data.limitations.length - 1] ??
+          fallbackProfile.readiness.disclaimer,
+        dataCompleteness: data.dataCompleteness,
+        factors: data.factors,
+      }
+    : fallbackProfile.readiness;
 
   return (
     <AppLayout sectionLabel="Credit & Risk" pageLabel="Credit Readiness">
@@ -21,9 +51,7 @@ export function CreditReadinessPage() {
           <h1 className="text-2xl font-bold text-slate-900">
             Indicative Credit Readiness
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            {readiness.disclaimer}
-          </p>
+          <p className="mt-1 text-sm text-slate-500">{readiness.disclaimer}</p>
         </div>
         <Link
           to="/dashboard"
@@ -34,7 +62,7 @@ export function CreditReadinessPage() {
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-4">
+        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-4">
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold text-slate-900">
               Prototype Index
@@ -63,7 +91,7 @@ export function CreditReadinessPage() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-8">
+        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-8">
           <h2 className="text-lg font-semibold text-slate-900">
             Weighted Factor Breakdown
           </h2>

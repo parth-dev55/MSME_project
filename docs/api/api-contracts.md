@@ -1,90 +1,66 @@
-# MSME Pulse — API Contracts
+# MSME Pulse — FastAPI REST API Contracts
 
 Base Path: `/api/v1`  
-Content-Type: `application/json` (except `multipart/form-data` for CSV uploads and file download streams)  
-OpenAPI Docs (dev): `/swagger-ui.html` and `/v3/api-docs`
+Interactive Swagger UI: `http://localhost:8000/docs`  
+OpenAPI Schema: `http://localhost:8000/openapi.json`  
+Health Check: `GET /health`
 
 ## 1. Standard Error Envelope
-
-All `4xx` / `5xx` errors return a consistent JSON structure without stack traces or internal secrets:
 
 ```json
 {
   "timestamp": "2026-12-18T10:00:00Z",
   "status": 400,
   "code": "CSV_VALIDATION_FAILED",
-  "message": "The uploaded file contains invalid rows.",
-  "path": "/api/v1/businesses/{businessId}/imports/transactions",
+  "message": "Missing required CSV columns.",
+  "path": "/api/v1/businesses/{business_id}/imports/transactions",
   "details": [
-    { "row": 4, "field": "amount", "reason": "Must be a positive decimal." }
+    { "row": 1, "field": "headers", "reason": "Missing columns: category, counterparty" }
   ]
 }
 ```
 
-## 2. Backend REST Endpoints (`/api/v1`)
+## 2. Endpoints (`/api/v1`)
 
-### Authentication & User
-| Method | Path | Description | Auth |
-|---|---|---|---|
-| `POST` | `/auth/register` | Register user account | Public |
-| `POST` | `/auth/login` | Authenticate and issue JWT | Public |
-| `GET` | `/auth/me` | Current authenticated user profile | Bearer JWT |
+### Auth
+- `POST /auth/register` — Register user and return JWT
+- `POST /auth/login` — Authenticate email/password and return JWT
+- `POST /auth/demo` — Issue JWT for seeded demo owner (`rahul@apexpulse.demo`)
+- `GET /auth/me` — Return current authenticated user
 
-### Business Profile & Demo Mode
-| Method | Path | Description | Auth |
-|---|---|---|---|
-| `POST` | `/businesses` | Create MSME profile (assigns creator `OWNER`) | Bearer JWT |
-| `GET` | `/businesses` | Paginated list of user's businesses | Bearer JWT |
-| `GET` | `/businesses/{businessId}` | Fetch single business profile | Business Member |
-| `PATCH` | `/businesses/{businessId}` | Update business profile fields | Business `OWNER` |
-| `POST` | `/businesses/{businessId}/demo-data/load` | Load or reset synthetic demo dataset | Business Member |
+### Business
+- `POST /businesses` — Create business (`OWNER` role assigned)
+- `GET /businesses` — Paginated list of user's businesses
+- `GET /businesses/{business_id}` — Get business profile
+- `PATCH /businesses/{business_id}` — Update business profile (`OWNER` only)
+- `POST /businesses/{business_id}/demo-data/load` — Load/reset synthetic demo dataset
 
-### Data Ingestion (CSV)
-| Method | Path | Description | Auth |
-|---|---|---|---|
-| `POST` | `/businesses/{businessId}/imports/transactions` | Upload & validate transactions CSV | Business Member |
-| `POST` | `/businesses/{businessId}/imports/invoices` | Upload & validate invoices CSV | Business Member |
-| `POST` | `/businesses/{businessId}/imports/inventory` | Upload & validate inventory CSV | Business Member |
-| `GET` | `/businesses/{businessId}/imports` | Paginated import history | Business Member |
-| `GET` | `/imports/{importId}` | Import job summary | Business Member |
-| `GET` | `/imports/{importId}/errors` | Row-level validation errors | Business Member |
+### Ingestion & Ledgers
+- `POST /businesses/{business_id}/imports/transactions` — Upload & validate transactions CSV
+- `POST /businesses/{business_id}/imports/invoices` — Upload & validate invoices CSV
+- `POST /businesses/{business_id}/imports/inventory` — Upload & validate inventory CSV
+- `GET /businesses/{business_id}/imports` — Paginated import history
+- `GET /imports/{import_id}/errors` — Row-level validation errors
+- `GET /businesses/{business_id}/transactions` — Paginated transactions ledger (`direction=IN|OUT`)
+- `GET /businesses/{business_id}/invoices` — Paginated invoices list
+- `GET /businesses/{business_id}/inventory` — Latest inventory valuation snapshot
 
 ### Dashboard & Financial Analytics
-| Method | Path | Description | Auth |
-|---|---|---|---|
-| `GET` | `/businesses/{businessId}/dashboard?from=YYYY-MM-DD&to=YYYY-MM-DD` | Aggregated dashboard view | Business Member |
-| `GET` | `/businesses/{businessId}/analytics/cash-flow` | Monthly cash inflows, outflows & net movement | Business Member |
-| `GET` | `/businesses/{businessId}/analytics/revenue` | Revenue trend series | Business Member |
-| `GET` | `/businesses/{businessId}/analytics/working-capital` | Receivables, inventory, payables proxy, DSO, DSCR | Business Member |
+- `GET /businesses/{business_id}/dashboard?from=YYYY-MM-DD&to=YYYY-MM-DD` — Consolidated overview
+- `GET /businesses/{business_id}/analytics/revenue?from=...&to=...` — Revenue, expenses & category mix
+- `GET /businesses/{business_id}/analytics/cash-flow?from=...&to=...` — Inflows, outflows, cumulative movement & counterparties
+- `GET /businesses/{business_id}/analytics/working-capital?asOf=YYYY-MM-DD` — Receivables aging, inventory value, working-capital proxy, DSO, DSCR
 
-### Credit Readiness & Risk Monitoring
-| Method | Path | Description | Auth |
-|---|---|---|---|
-| `POST` | `/businesses/{businessId}/assessments` | Compute & store indicative readiness assessment | Business Member |
-| `GET` | `/businesses/{businessId}/assessments/latest` | Latest indicative assessment & completeness | Business Member |
-| `GET` | `/businesses/{businessId}/assessments` | Paginated assessment history | Business Member |
-| `GET` | `/businesses/{businessId}/alerts` | Paginated early-warning alerts (`INFO`, `WARNING`, `CRITICAL`) | Business Member |
+### Credit Readiness & Alerts
+- `POST /businesses/{business_id}/assessments` — Compute & persist assessment
+- `GET /businesses/{business_id}/assessments/latest` — Latest assessment & data completeness
+- `GET /businesses/{business_id}/assessments` — Paginated assessment history
+- `GET /businesses/{business_id}/alerts` — Early-warning alerts (`INFO`, `WARNING`, `CRITICAL`)
 
-### Forecasting & What-If Simulator
-| Method | Path | Description | Auth |
-|---|---|---|---|
-| `GET` | `/businesses/{businessId}/forecast/revenue` | Baseline or ML revenue forecast with limitations | Business Member |
-| `POST` | `/businesses/{businessId}/scenarios` | Simulate revenue/cost/collection assumptions | Business Member |
-| `GET` | `/businesses/{businessId}/scenarios/{scenarioId}` | Retrieve saved simulation comparison | Business Member |
-
-### Recommendations & Reports
-| Method | Path | Description | Auth |
-|---|---|---|---|
-| `GET` | `/businesses/{businessId}/recommendations` | Verified-metric improvement recommendations | Business Member |
-| `GET` | `/businesses/{businessId}/reports/financial-health` | Structured financial-health report JSON | Business Member |
-| `GET` | `/businesses/{businessId}/reports/financial-health/download` | Downloadable report summary (PDF/CSV/JSON) | Business Member |
-
-## 3. Internal Spring Boot ↔ Python `ml-service` Contract
-
-Base URL: `${ML_SERVICE_URL}` (default `http://localhost:8001`)
-
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/health` | Service liveness & readiness status |
-| `POST` | `/api/v1/forecast/revenue` | Accepts historical monthly revenue series (`month`, `amount`); returns forecast horizon, baseline method label, and limitations |
-| `POST` | `/api/v1/predict/risk-signals` | Optional anomaly / trend projection signals with strict data-sufficiency guardrails |
+### Forecast, Simulator, Recommendations & Reports
+- `GET /businesses/{business_id}/forecast/revenue?horizonMonths=3` — Weighted moving average baseline forecast
+- `POST /businesses/{business_id}/scenarios` — Run non-destructive what-if simulation
+- `GET /businesses/{business_id}/scenarios/{scenario_id}` — Retrieve saved simulation
+- `GET /businesses/{business_id}/recommendations` — Verified-metric recommendations (optional Gemini phrasing)
+- `GET /businesses/{business_id}/reports/financial-health` — Full financial health report JSON
+- `GET /businesses/{business_id}/reports/financial-health/download` — Downloadable report attachment

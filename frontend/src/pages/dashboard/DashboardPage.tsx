@@ -5,31 +5,142 @@ import { KpiCard } from '@/components/dashboard/KpiCard';
 import { RevenueExpensesCard } from '@/components/dashboard/RevenueExpensesCard';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useDemoWorkspace } from '@/context/DemoWorkspaceContext';
+import { useDashboardQuery } from '@/hooks/useMsmeQueries';
+import { KpiMetricItem } from '@/types/dashboard';
 import { downloadTextFile } from '@/utils/formatters';
+import { useEffect } from 'react';
 
 export function DashboardPage() {
-  const { selectedBusiness, horizon, setHorizon, dateRangeLabel } =
-    useDemoWorkspace();
+  const {
+    selectedBusiness,
+    fallbackProfile,
+    horizon,
+    setHorizon,
+    dateRange,
+    apiConnected,
+    setWarningBadgeCount,
+  } = useDemoWorkspace();
 
-  const kpis = selectedBusiness.kpis[horizon];
-  const monthlySeries = selectedBusiness.monthlySeries[horizon];
+  const { data: liveData } = useDashboardQuery();
+
+  useEffect(() => {
+    if (liveData) {
+      setWarningBadgeCount(liveData.alerts.length);
+    } else {
+      setWarningBadgeCount(fallbackProfile.warnings.length);
+    }
+  }, [liveData, fallbackProfile.warnings.length, setWarningBadgeCount]);
+
+  const fallbackKpis = fallbackProfile.kpis[horizon];
+  const fallbackSeries = fallbackProfile.monthlySeries[horizon];
+
+  const kpis: KpiMetricItem[] = liveData
+    ? [
+        {
+          id: 'revenue',
+          label: 'Total Revenue',
+          value: Number(liveData.totalRevenue),
+          subtext:
+            liveData.revenueMomPercent != null
+              ? `${Number(liveData.revenueMomPercent) >= 0 ? '+' : ''}${liveData.revenueMomPercent}% vs prev mo`
+              : 'Persisted inflows',
+          subtextType: 'up-positive',
+          tone: 'blue',
+          sparkline: liveData.monthlySeries.map((m) => Number(m.revenue)),
+        },
+        {
+          id: 'expenses',
+          label: 'Total Expenses',
+          value: Number(liveData.totalExpenses),
+          subtext:
+            liveData.expenseMomPercent != null
+              ? `${Number(liveData.expenseMomPercent) >= 0 ? '+' : ''}${liveData.expenseMomPercent}% vs prev mo`
+              : 'Persisted outflows',
+          subtextType: 'up-warning',
+          tone: 'amber',
+          sparkline: liveData.monthlySeries.map((m) => Number(m.expenses)),
+        },
+        {
+          id: 'cashflow',
+          label: 'Net Cash Flow',
+          value: Number(liveData.netCashMovement),
+          subtext:
+            Number(liveData.netCashMovement) >= 0
+              ? 'Positive cash movement'
+              : 'Negative cash movement',
+          subtextType: 'text',
+          tone: 'green',
+          sparkline: liveData.monthlySeries.map((m) => Number(m.netCashMovement)),
+        },
+        {
+          id: 'receivables',
+          label: 'Outstanding Receivables',
+          value: Number(liveData.outstandingReceivables),
+          subtext: `${liveData.pendingInvoiceCount} invoices pending`,
+          subtextType: 'text',
+          tone: 'red',
+          sparkline: fallbackKpis[3]?.sparkline ?? [290, 320, 360, 425],
+        },
+        {
+          id: 'working-capital',
+          label: 'Working Capital',
+          value: Number(liveData.workingCapitalProxy),
+          subtext: 'Healthy liquidity indicator',
+          subtextType: 'text',
+          tone: 'green',
+          sparkline: fallbackKpis[4]?.sparkline ?? [980, 1080, 1180, 1240],
+        },
+      ]
+    : fallbackKpis;
+
+  const monthlySeries = liveData
+    ? liveData.monthlySeries.map((m) => ({
+        month: m.monthLabel,
+        revenue: Number(m.revenue),
+        expenses: Number(m.expenses),
+        netCashMovement: Number(m.netCashMovement),
+      }))
+    : fallbackSeries;
+
+  const readiness = liveData
+    ? {
+        score: liveData.readiness.score ?? 0,
+        maxScore: 100,
+        statusLabel: liveData.readiness.statusLabel,
+        headline: liveData.readiness.headline,
+        summary: liveData.readiness.summary,
+        disclaimer:
+          liveData.readiness.limitations[
+            liveData.readiness.limitations.length - 1
+          ] ?? fallbackProfile.readiness.disclaimer,
+        dataCompleteness: liveData.readiness.dataCompleteness,
+        factors: liveData.readiness.factors.map((f) => ({
+          name: f.name,
+          label: f.label,
+          weight: f.weight,
+          score: f.score,
+          status: f.status,
+          explanation: f.explanation,
+        })),
+      }
+    : fallbackProfile.readiness;
 
   const handleDownloadReport = () => {
     const summaryPayload = {
       businessName: selectedBusiness.name,
-      period: dateRangeLabel,
-      lastUpdated: selectedBusiness.lastUpdated,
-      isSyntheticDemo: selectedBusiness.isSyntheticDemo,
-      disclaimer: selectedBusiness.readiness.disclaimer,
+      period: dateRange.label,
+      dataSource: apiConnected ? 'FASTAPI_BACKEND' : 'DEMO_FALLBACK',
+      isSyntheticDemo: selectedBusiness.isDemo,
+      disclaimer: readiness.disclaimer,
       kpis: kpis.map((k) => ({ label: k.label, value: k.value, note: k.subtext })),
       readiness: {
-        score: selectedBusiness.readiness.score,
-        maxScore: selectedBusiness.readiness.maxScore,
-        dataCompleteness: selectedBusiness.readiness.dataCompleteness,
+        score: readiness.score,
+        maxScore: readiness.maxScore,
+        dataCompleteness: readiness.dataCompleteness,
       },
     };
     downloadTextFile(
-      `${selectedBusiness.id}-financial-health.json`,
+      `${selectedBusiness.name.toLowerCase().replace(/\s+/g, '-')}-financial-health.json`,
       JSON.stringify(summaryPayload, null, 2),
       'application/json'
     );
@@ -46,10 +157,10 @@ export function DashboardPage() {
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
             <span>Here is your business financial health overview.</span>
             <span className="text-xs text-slate-400">
-              Last updated: {selectedBusiness.lastUpdated}
+              Last updated: {fallbackProfile.lastUpdated}
             </span>
             <span className="rounded-full bg-slate-200/70 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-              Demo Mode
+              {apiConnected ? 'FastAPI Connected · Demo Data' : 'Offline Demo Fallback'}
             </span>
           </div>
         </div>
@@ -83,7 +194,7 @@ export function DashboardPage() {
       {/* Credit Readiness & Revenue vs Expenses */}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-4">
-          <CreditReadinessCard readiness={selectedBusiness.readiness} />
+          <CreditReadinessCard readiness={readiness} />
         </div>
         <div className="lg:col-span-8">
           <RevenueExpensesCard

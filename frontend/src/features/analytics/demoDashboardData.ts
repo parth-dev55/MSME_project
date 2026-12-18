@@ -156,12 +156,12 @@ export const DEMO_BUSINESSES: DemoBusinessProfile[] = [
     },
     monthlySeries: {
       '6m': [
-        { month: 'Jul', revenue: 350000, expenses: 245000, netCashMovement: 105000 },
-        { month: 'Aug', revenue: 375000, expenses: 255000, netCashMovement: 120000 },
-        { month: 'Sep', revenue: 395000, expenses: 265000, netCashMovement: 130000 },
-        { month: 'Oct', revenue: 420000, expenses: 275000, netCashMovement: 145000 },
-        { month: 'Nov', revenue: 445000, expenses: 285000, netCashMovement: 160000 },
-        { month: 'Dec', revenue: 495000, expenses: 295000, netCashMovement: 200000 },
+        { month: 'Jul', revenue: 350000, expenses: 240000, netCashMovement: 110000 },
+        { month: 'Aug', revenue: 370000, expenses: 252000, netCashMovement: 118000 },
+        { month: 'Sep', revenue: 395000, expenses: 268000, netCashMovement: 127000 },
+        { month: 'Oct', revenue: 430000, expenses: 278000, netCashMovement: 152000 },
+        { month: 'Nov', revenue: 440000, expenses: 285000, netCashMovement: 155000 },
+        { month: 'Dec', revenue: 495000, expenses: 297000, netCashMovement: 198000 },
       ],
       '12m': [
         { month: 'Jan', revenue: 310000, expenses: 230000, netCashMovement: 80000 },

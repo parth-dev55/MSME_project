@@ -1,4 +1,5 @@
 import { ChangeEvent, DragEvent, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Check,
@@ -9,7 +10,9 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { useDemoWorkspace } from '@/context/DemoWorkspaceContext';
 import { DEFAULT_INGESTION_PREVIEW } from '@/features/transactions/demoUploadData';
+import { uploadCsvFile } from '@/services/endpoints/msmeApi';
 import { IngestionPreviewState, UploadCategory } from '@/types/ingestion';
 import { parseCsvPreview, triggerTemplateDownload } from '@/utils/csvTemplates';
 import { formatInr, formatNumberIN } from '@/utils/formatters';
@@ -29,12 +32,18 @@ const PIPELINE_STEPS: { step: 1 | 2 | 3 | 4 | 5; label: string }[] = [
 ];
 
 export function DataUploadPage() {
+  const { selectedBusiness, apiConnected } = useDemoWorkspace();
+  const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   const [preview, setPreview] = useState<IngestionPreviewState>(
     DEFAULT_INGESTION_PREVIEW
   );
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [showIssues, setShowIssues] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const activeTabLabel =
     CATEGORY_TABS.find((t) => t.id === preview.category)?.label ??
@@ -47,9 +56,13 @@ export function DataUploadPage() {
       committed: false,
       currentStep: 3,
     }));
+    setSelectedFile(null);
+    setStatusMessage(null);
   };
 
   const handleFile = async (file: File) => {
+    setSelectedFile(file);
+    setStatusMessage(null);
     const text = await file.text();
     const result = parseCsvPreview(text, preview.category);
     const sizeLabel =
@@ -91,12 +104,60 @@ export function DataUploadPage() {
     }
   };
 
-  const handleCommit = () => {
+  const handleCommit = async () => {
+    if (apiConnected && selectedFile) {
+      setUploading(true);
+      setStatusMessage(null);
+      try {
+        const res = await uploadCsvFile(
+          selectedBusiness.id,
+          preview.category,
+          selectedFile
+        );
+        setPreview((prev) => ({
+          ...prev,
+          totalRows: res.totalRows,
+          validRows: res.validRows,
+          failedRows: res.errorRows,
+          netCashImpact: Number(res.netValueImpact),
+          issues: res.errors,
+          committed: true,
+          currentStep: 5,
+        }));
+        setStatusMessage(
+          `Persisted ${res.validRows} rows to backend (${res.status}). All dashboards updated.`
+        );
+        await queryClient.invalidateQueries();
+      } catch (err: unknown) {
+        const apiDetail =
+          (err as { response?: { data?: { message?: string; details?: { row?: number; field: string; reason: string }[] } } })
+            ?.response?.data;
+        if (apiDetail?.details) {
+          setPreview((prev) => ({
+            ...prev,
+            schemaCheckPassed: false,
+            issues: apiDetail.details ?? prev.issues,
+            failedRows: apiDetail.details?.length ?? prev.failedRows,
+          }));
+          setShowIssues(true);
+        }
+        setStatusMessage(apiDetail?.message ?? 'Upload failed validation.');
+      } finally {
+        setUploading(false);
+      }
+      return;
+    }
+
     setPreview((prev) => ({
       ...prev,
       committed: true,
       currentStep: 5,
     }));
+    setStatusMessage(
+      selectedFile
+        ? `Preview marked ${formatNumberIN(preview.validRows)} rows ready.`
+        : 'Select a real CSV file above to persist new records to FastAPI.'
+    );
   };
 
   const impactLabel =
@@ -108,7 +169,6 @@ export function DataUploadPage() {
 
   return (
     <AppLayout sectionLabel="Management" pageLabel="Data Uploads">
-      {/* Header Row */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
@@ -171,9 +231,7 @@ export function DataUploadPage() {
         </div>
       </section>
 
-      {/* Main Split Grid */}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Upload Dropzone Card */}
         <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
@@ -198,7 +256,7 @@ export function DataUploadPage() {
             </div>
 
             <span className="text-xs font-medium text-slate-400">
-              CSV, XLSX (Max 25 MB)
+              CSV (Max 25 MB)
             </span>
           </div>
 
@@ -241,7 +299,7 @@ export function DataUploadPage() {
               className="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700"
             >
               <FolderOpen className="h-4 w-4" />
-              Select CSV or Excel File
+              Select CSV File
             </button>
           </div>
 
@@ -274,7 +332,6 @@ export function DataUploadPage() {
           </div>
         </section>
 
-        {/* Validation & Progress Card */}
         <section className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-5">
           <div>
             <div className="flex items-center justify-between gap-2">
@@ -296,7 +353,6 @@ export function DataUploadPage() {
               )}
             </div>
 
-            {/* File Progress Box */}
             <div className="mt-5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="flex items-center gap-2 font-semibold text-slate-800">
@@ -329,7 +385,6 @@ export function DataUploadPage() {
               </div>
             </div>
 
-            {/* 2x2 Summary Metrics */}
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-slate-200 bg-white p-3.5">
                 <div className="text-xs text-slate-500">Total Rows Parsed</div>
@@ -371,16 +426,15 @@ export function DataUploadPage() {
               </div>
             </div>
 
-            {/* Row-level validation details */}
             {showIssues && preview.issues.length > 0 && (
               <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50/60 p-3 text-xs">
                 <div className="font-semibold text-rose-800">
                   Row Validation Details
                 </div>
                 <ul className="mt-1.5 space-y-1 text-rose-700">
-                  {preview.issues.map((issue) => (
-                    <li key={`${issue.row}-${issue.field}`}>
-                      Row {issue.row} (<code>{issue.field}</code>):{' '}
+                  {preview.issues.map((issue, idx) => (
+                    <li key={`${issue.row ?? idx}-${issue.field}`}>
+                      Row {issue.row ?? '—'} (<code>{issue.field}</code>):{' '}
                       {issue.reason}
                     </li>
                   ))}
@@ -390,19 +444,20 @@ export function DataUploadPage() {
           </div>
 
           <div className="mt-5">
-            {preview.committed && (
+            {statusMessage && (
               <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
-                Preview state updated: {formatNumberIN(preview.validRows)} valid
-                rows marked ready for Phase 2 backend persistence.
+                {statusMessage}
               </div>
             )}
             <button
               type="button"
-              disabled={preview.validRows === 0}
-              onClick={handleCommit}
+              disabled={uploading || preview.validRows === 0}
+              onClick={() => void handleCommit()}
               className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
             >
-              Commit {formatNumberIN(preview.validRows)} Valid Rows
+              {uploading
+                ? 'Persisting to Database...'
+                : `Commit ${formatNumberIN(preview.validRows)} Valid Rows`}
             </button>
           </div>
         </section>

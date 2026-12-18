@@ -20,11 +20,14 @@ export function TopBar({
   const {
     businesses,
     selectedBusiness,
+    fallbackProfile,
     setSelectedBusinessId,
     fiscalYear,
     setFiscalYear,
     horizon,
     setHorizon,
+    apiConnected,
+    warningBadgeCount,
   } = useDemoWorkspace();
 
   const [showAlerts, setShowAlerts] = useState(false);
@@ -108,7 +111,7 @@ export function TopBar({
           aria-label="Toggle alerts"
         >
           <Bell className="h-4 w-4" />
-          {selectedBusiness.warnings.length > 0 && (
+          {warningBadgeCount > 0 && (
             <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500" />
           )}
         </button>
@@ -127,19 +130,20 @@ export function TopBar({
         </button>
 
         {/* Avatar */}
-        <div
-          title={`${selectedBusiness.ownerFirstName} (${selectedBusiness.name})`}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white"
+        <Link
+          to="/auth"
+          title={`${selectedBusiness.ownerFirstName} — Account & Sign In`}
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white transition hover:bg-blue-700"
         >
           {selectedBusiness.ownerInitials}
-        </div>
+        </Link>
 
         {/* Notifications popover */}
         {showAlerts && (
           <div className="absolute right-0 top-12 z-30 w-80 rounded-xl border border-slate-200 bg-white p-4 shadow-lg">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Early Warnings ({selectedBusiness.warnings.length})
+                Early Warnings ({warningBadgeCount})
               </span>
               <Link
                 to="/early-warnings"
@@ -150,7 +154,7 @@ export function TopBar({
               </Link>
             </div>
             <ul className="space-y-2">
-              {selectedBusiness.warnings.map((w) => (
+              {fallbackProfile.warnings.map((w) => (
                 <li
                   key={w.id}
                   className="rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-xs"
@@ -169,7 +173,7 @@ export function TopBar({
         {showHelp && (
           <div className="absolute right-0 top-12 z-30 w-80 rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-600 shadow-lg">
             <div className="font-semibold text-slate-900">
-              MSME Pulse — Demo Mode Notice
+              MSME Pulse — {apiConnected ? 'Live API Demo Mode' : 'Offline Demo Fallback'}
             </div>
             <p className="mt-1.5 leading-relaxed">
               Figures displayed here use synthetic demo data for prototype

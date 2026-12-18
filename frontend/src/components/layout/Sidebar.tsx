@@ -37,8 +37,8 @@ interface SidebarProps {
 }
 
 export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
-  const { selectedBusiness } = useDemoWorkspace();
-  const warningCount = selectedBusiness.warnings.length;
+  const { warningBadgeCount } = useDemoWorkspace();
+  const warningCount = warningBadgeCount;
 
   const sections: NavSection[] = [
     {

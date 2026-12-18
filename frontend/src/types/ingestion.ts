@@ -1,7 +1,7 @@
 export type UploadCategory = 'transactions' | 'invoices' | 'inventory';
 
 export interface RowValidationIssue {
-  row: number;
+  row?: number;
   field: string;
   reason: string;
 }

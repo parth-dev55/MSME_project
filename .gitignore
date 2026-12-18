@@ -11,15 +11,7 @@ dist/
 dist-ssr/
 *.tsbuildinfo
 
-# Java / Maven / Spring Boot
-target/
-*.jar
-*.war
-*.ear
-*.log
-hs_err_pid*
-
-# Python / ML Service
+# Python / FastAPI / Alembic
 __pycache__/
 *.py[cod]
 *$py.class
@@ -28,6 +20,9 @@ venv/
 .pytest_cache/
 .coverage
 htmlcov/
+*.db
+*.sqlite
+*.sqlite3
 
 # IDEs & OS
 .idea/
