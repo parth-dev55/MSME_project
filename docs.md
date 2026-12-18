@@ -40,16 +40,25 @@ All authoritative calculations run deterministically in Python (`backend/app/ser
 
 ## 5. Forecasting, simulator & recommendations
 
-- **Forecasting (`backend/app/services/forecast_service.py`):** Weighted moving average (`0.5 × latest + 0.3 × previous + 0.2 × month before`), requiring `>= 3` historical months and separating historical vs forecast points.
+- **Forecasting (`ml/revenue_forecasting/` + `backend/app/ml/inference/uci_predictor.py`):**
+  - Pre-trained chronologically on cleaned **UCI Online Retail** monthly revenue (`12` complete months `2010-12`–`2011-11` after removing `5,268` exact duplicates, `9,251` cancellations, non-positive rows, and incomplete trailing `2011-12`), comparing Weighted Moving Average (`0.5/0.3/0.2`), Linear Regression, Random Forest Regressor, and **XGBoost Regressor** (`uci-retail-xgboost-v1`, selected by lowest 4-step expanding walk-forward RMSE).
+  - Applies strictly causal lag-ratio, volatility, growth, and Fourier calendar features relative to the business's trailing 3-month rolling revenue mean; falls back deterministically to Weighted Moving Average when `3 <= history_months < 6` and returns `INSUFFICIENT_HISTORY` when `< 3`.
 - **What-if simulator (`backend/app/services/simulation_service.py`):** Applies assumptions to copies of baseline metrics and stores scenarios without altering historical ledgers.
 - **Recommendations (`backend/app/services/recommendation_service.py`):** Generates metric-anchored recommendations with optional Gemini API phrasing and deterministic fallback.
 
-## 6. Frontend screens
+## 6. Frontend investigation screens
 
-1. **Dashboard Overview (`/dashboard`):** KPI summary, Credit Readiness ring gauge, Revenue vs Expenses Recharts view.
+1. **Dashboard Overview (`/dashboard`):** KPI summary, Credit Readiness ring gauge, Revenue vs Expenses Recharts view, ML forecast summary strip.
 2. **Financial Analytics (`/financial-analytics`):** Period comparison, category mix, and monthly summary table.
 3. **Cash Flow Analysis (`/cash-flow`):** Cumulative trend, counterparties, and paginated persisted transaction ledger.
-4. **Revenue Forecast (`/revenue-forecast`):** Historical vs baseline forecast separation, formula inputs, and limitations.
+4. **Revenue Forecast (`/revenue-forecast`):** Actual vs. causal backtest vs. future ML forecast separation, UCI 4-model comparison benchmark table, causal feature importances, and explicit dataset/prototype limitations.
 5. **Working Capital (`/working-capital`):** Proxy composition, receivables aging buckets, DSO, pending invoices, and inventory valuation.
-6. **Credit Readiness (`/credit-readiness`) & Early Warnings (`/early-warnings`):** Factor explanations, completeness, and triggered rules.
-7. **What-if Simulator (`/what-if-simulator`), AI Advisor (`/ai-advisor`), Data Uploads (`/data-upload`), Financial Reports (`/reports`), Business Profile (`/business-profile`), Auth (`/auth`).**
+6. **Credit Readiness (`/credit-readiness`) & Early Warnings (`/early-warnings`):** Factor explanations, independent data completeness (`NOT_AVAILABLE` support), and triggered rule alerts.
+7. **What-if Simulator (`/what-if-simulator`), AI Advisor (`/ai-advisor`), Data Uploads (`/data-upload` with one-click sample & edge-case CSV loaders), Financial Reports (`/reports`), Business Profile (`/business-profile`), Auth (`/auth`).**
+
+## 7. Prototype inputs, test data, key assumptions & limitations
+
+- **Uploadable test datasets:** `datasets/sample/{sample_transactions_12m,sample_invoices,sample_inventory}.csv` and `datasets/synthetic/synthetic_validation_edge_cases.csv` (plus seeded demo workspaces `Apex Precision Components` and `Kaveri Industrial Works (Demo)` and the raw/aggregated UCI files in `ml/revenue_forecasting/datasets/`).
+- **Monetary & accounting boundary:** Authoritative analytics run deterministically in Python `Decimal` and separate cash movement (`IN - OUT`) from net accounting profit; `operating_working_capital_proxy = Receivables + Inventory - Payables` assumes unimported trade payables equal `0`.
+- **Missing data policy:** Missing debt-service data sets `DSCR = NOT_AVAILABLE` (`None`) without lowering numeric scores; data completeness is tracked separately.
+- **ML prototype readiness (`is_production_ready = false`):** Twelve complete UCI months (`9` supervised rows) are insufficient for multi-year seasonality learning or production lending decisions; outputs remain indicative planning aids only.

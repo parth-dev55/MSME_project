@@ -1,0 +1,9 @@
+transaction_date,description,amount,direction,category,counterparty
+2026-12-02,Valid OEM order settlement,95000,IN,CUSTOMER_RECEIPT,Bharat Mobility Pvt Ltd
+2026-12-04,Invalid negative invoice amount,-4500,OUT,RAW_MATERIAL,Broken Supplier
+2026-12-05,Valid steel coil procurement,32000,OUT,RAW_MATERIAL,Jindal Metal Supply
+2026-13-45,Malformed calendar date row,18500,IN,CUSTOMER_RECEIPT,Unknown Buyer
+2026-12-08,Valid logistics freight payout,11200,OUT,LOGISTICS,FastTrack Cargo
+2026-12-09,Invalid direction flag row,14000,TRANSFER,GENERAL,Internal Wallet
+2026-12-11,Valid machine shop receipt,64000,IN,CUSTOMER_RECEIPT,Metro Fab Engineering
+2026-12-14,Valid shopfloor utility payout,7800,OUT,UTILITIES,MIDC Power

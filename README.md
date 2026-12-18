@@ -15,7 +15,7 @@ MSME Pulse turns fragmented business records—transactions, sales, invoices and
 - Connected dashboards: Overview, Financial Analytics, Cash Flow Analysis, Revenue Forecast, and Working Capital.
 - Explainable, rule-based credit-readiness assessment with separate data-completeness indicator.
 - Early-warning rules for declining revenue, cash pressure, customer concentration and overdue receivables.
-- Revenue forecast using a clearly identified weighted moving average baseline.
+- Revenue forecasting using an offline-trained **UCI Online Retail** ML pipeline (`XGBoost Regressor` benchmarked chronologically against Weighted Moving Average baseline, Linear Regression, and Random Forest Regressor), with causal backtesting and deterministic fallback when history < 6 months.
 - Non-destructive What-if simulator for revenue, expenses, collection and inventory assumptions.
 - Verified-metric recommendations with optional server-side Gemini phrasing and deterministic fallback.
 - Financial-health report and JSON export.
@@ -71,12 +71,17 @@ msme-pulse/
 │   ├── docker/nginx.conf
 │   └── postgres/init.sql
 ├── datasets/
+│   ├── sample/                   # Realistic 12M MSME transactions, invoices & inventory test CSVs
+│   ├── synthetic/                # Intentional edge-case validation CSV (3 invalid rows isolated)
 │   └── templates/{transactions_template,invoices_template,inventory_template}.csv
+├── ml/
+│   └── revenue_forecasting/      # UCI Online Retail preprocessing, causal features, training & joblib artifacts
 └── docs/
     ├── architecture/system-architecture.md
     ├── api/api-contracts.md
     ├── database/entity-relationship.md
-    └── implementation/phased-roadmap.md
+    ├── implementation/phased-roadmap.md
+    └── ml/model-a-revenue-forecasting.md
 ```
 
 See [`docs.md`](./docs.md) and [`docs/`](./docs/) for full architecture, entity-relationship design, API contracts, security guidance, test plan and demo script.
@@ -152,12 +157,31 @@ Open `http://localhost:5173`.
 - Enforce business-level authorization on every business-scoped endpoint.
 - Keep secrets out of source control.
 
-## Demo scenario
+## Demo scenario & end-to-end test data
 
-Use a fictional manufacturing MSME:
+- **Pre-seeded workspace ledgers (synthetic):**
+  - `Apex Precision Components`: ₹24,80,000 6M inflows, ₹16,20,000 outflows, ₹8,60,000 net cash movement, ₹4,25,000 pending receivables, ₹12,40,000 working-capital proxy.
+  - `Kaveri Industrial Works (Demo)`: ~₹10,00,000 monthly revenue, ~₹7,00,000 monthly expenses, ₹8,00,000 outstanding receivables demonstrating liquidity pressure.
+- **Uploadable sample & edge-case CSV datasets (`datasets/`):**
+  - [`datasets/sample/sample_transactions_12m.csv`](./datasets/sample/sample_transactions_12m.csv): 24 transactions spanning 12 contiguous months (`2026-01`–`2026-12`), sufficient to drive analytics, risk alerts, and `SUFFICIENT_FOR_ML` revenue forecasting on any newly created business.
+  - [`datasets/sample/sample_invoices.csv`](./datasets/sample/sample_invoices.csv): 8 invoices covering `PAID`, `PARTIALLY_PAID`, `PENDING`, and `OVERDUE` states plus customer concentration.
+  - [`datasets/sample/sample_inventory.csv`](./datasets/sample/sample_inventory.csv): 6 manufacturing inventory SKUs for operating working-capital proxy calculation.
+  - [`datasets/synthetic/synthetic_validation_edge_cases.csv`](./datasets/synthetic/synthetic_validation_edge_cases.csv): 8 transaction rows with 3 deliberate failures (negative amount, invalid date `2026-13-45`, invalid direction `TRANSFER`) proving row-level error isolation without zero-coercion.
+  - Also accessible directly via one-click loaders inside **Data Uploads (`/data-upload`)**.
+- **UCI Online Retail ML training corpus (`ml/revenue_forecasting/datasets/`):**
+  - `Online Retail.xlsx` (`541,909` raw rows -> `524,878` clean rows -> `12` complete months `2010-12` to `2011-11` after excluding partial `2011-12`).
 
-- Apex Precision Components: ₹24,80,000 6M inflows, ₹16,20,000 outflows, ₹8,60,000 net cash movement, ₹4,25,000 pending receivables, ₹12,40,000 working-capital proxy.
-- Kaveri Industrial Works (Demo): ~₹10,00,000 monthly revenue, ~₹7,00,000 monthly expenses, ₹8,00,000 outstanding receivables demonstrating liquidity pressure.
+## Prototype flow & key assumptions / limitations
+
+1. **Clearly Defined Input:** Authenticated CSV uploads (`transactions`, `invoices`, `inventory`), MSME business profiles (`POST /api/v1/businesses`), what-if assumption parameters, and historical UCI retail transactions.
+2. **Processing & Model Layer:** Pandas/Pydantic validation quarantines malformed rows cleanly; `backend/app/services/analytics_service.py` computes authoritative metrics in `Decimal`; `ml/revenue_forecasting/` + `backend/app/ml/inference/uci_predictor.py` apply causal lag/rolling/growth features and load `revenue_forecast_model.joblib` (`XGBoost Regressor`, `uci-retail-xgboost-v1`).
+3. **User-Facing Investigation UI:** React dashboards (`/dashboard`, `/financial-analytics`, `/cash-flow`, `/revenue-forecast`, `/working-capital`, `/credit-readiness`, `/early-warnings`, `/what-if-simulator`, `/ai-advisor`, `/data-upload`, `/reports`, `/business-profile`) plus FastAPI Swagger UI (`/docs`).
+4. **Key Assumptions & Limitations:**
+   - **Indicative Readiness Only:** The rule-based credit readiness score is NOT an official credit bureau score, probability of default, or lending approval.
+   - **Cash Movement vs. Profit & Payables Proxy:** Net cash movement tracks `IN - OUT` cash flows; operating working-capital proxy equals `Receivables + Inventory - Payables` (without full AP ledger imports, payables default to `0`).
+   - **Missing Debt Service (`NOT_AVAILABLE`):** DSCR is returned as `None` / `NOT_AVAILABLE` whenever debt-service data is absent instead of inventing a score.
+   - **Short UCI ML History (`is_production_ready = false`):** Excluding incomplete `2011-12`, the UCI Online Retail dataset yields only `12` complete months (`9` causal supervised rows), which is insufficient for production ML seasonality calibration; cross-MSME forecasts rely on causal 3-month rolling-mean ratio scaling and fall back to Weighted Moving Average when a business has `< 6` months.
+   - **Local vs. Container DB:** `DATABASE_URL` selects PostgreSQL 16 in production/Docker; omitting it uses local SQLite (`msme_pulse_local.db`) for zero-friction local testing.
 
 ## License
 

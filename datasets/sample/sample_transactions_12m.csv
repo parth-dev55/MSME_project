@@ -1,0 +1,25 @@
+transaction_date,description,amount,direction,category,counterparty
+2026-01-10,Precision shaft batch payment,285000,IN,CUSTOMER_RECEIPT,Bharat Mobility Pvt Ltd
+2026-01-18,Alloy bar stock & CNC tooling,195000,OUT,RAW_MATERIAL,Jindal Metal Supply
+2026-02-11,Gear housing dispatch settlement,305000,IN,CUSTOMER_RECEIPT,Shakti Infra Works
+2026-02-20,Shopfloor payroll & power,208000,OUT,PAYROLL,Internal Operations
+2026-03-09,OEM coupling order receipt,340000,IN,CUSTOMER_RECEIPT,Prime Auto Assembly
+2026-03-21,Forging blank procurement,224000,OUT,RAW_MATERIAL,Kalyani Steel Depot
+2026-04-12,Export flange assembly settlement,332000,IN,CUSTOMER_RECEIPT,Bharat Mobility Pvt Ltd
+2026-04-22,Workshop lease & utilities,219000,OUT,UTILITIES,MIDC Industrial Estate
+2026-05-14,Hydraulic valve manifold receipt,365000,IN,CUSTOMER_RECEIPT,Metro Fab Engineering
+2026-05-25,Machining consumables & payroll,238000,OUT,PAYROLL,Internal Operations
+2026-06-11,Q2 OEM brake bracket settlement,392000,IN,CUSTOMER_RECEIPT,Bharat Mobility Pvt Ltd
+2026-06-22,Raw billets & heat treatment,246000,OUT,RAW_MATERIAL,Jindal Metal Supply
+2026-07-08,Monsoon plant maintenance dispatch,348000,IN,CUSTOMER_RECEIPT,Shakti Infra Works
+2026-07-24,Payroll & preventive maintenance,231000,OUT,PAYROLL,Internal Operations
+2026-08-12,Precision axle hub delivery,376000,IN,CUSTOMER_RECEIPT,Prime Auto Assembly
+2026-08-23,Steel coil & coolant replenishment,242000,OUT,RAW_MATERIAL,Kalyani Steel Depot
+2026-09-10,Festive pre-build assembly receipt,408000,IN,CUSTOMER_RECEIPT,Bharat Mobility Pvt Ltd
+2026-09-21,Production overtime & vendor pay,259000,OUT,PAYROLL,Internal Operations
+2026-10-13,Q3 EV bracket supply settlement,442000,IN,CUSTOMER_RECEIPT,Bharat Mobility Pvt Ltd
+2026-10-24,High-grade aluminum & tooling,271000,OUT,RAW_MATERIAL,Jindal Metal Supply
+2026-11-11,Peak OEM shipment receipt,468000,IN,CUSTOMER_RECEIPT,Metro Fab Engineering
+2026-11-23,Factory wages & logistics outward,284000,OUT,PAYROLL,Internal Operations
+2026-12-09,Year-end Tier-1 order settlement,512000,IN,CUSTOMER_RECEIPT,Bharat Mobility Pvt Ltd
+2026-12-16,Raw material & utility settlement,296000,OUT,RAW_MATERIAL,Kalyani Steel Depot

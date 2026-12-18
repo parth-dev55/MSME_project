@@ -58,9 +58,9 @@ Health Check: `GET /health`
 - `GET /businesses/{business_id}/alerts` — Early-warning alerts (`INFO`, `WARNING`, `CRITICAL`)
 
 ### Forecast, ML Evaluation, Simulator, Recommendations & Reports
-- `GET /businesses/{business_id}/forecast/revenue?horizonMonths=3` — Model A ML revenue forecast (`RidgeRegression`) + baseline comparison, expected cash-flow trend, holdout MAE/RMSE metrics, and limitations
-- `POST /businesses/{business_id}/ml/forecast/train?horizonMonths=3` — Force-retrain Model A revenue regressor with chronological holdout validation and persist `.joblib` artifact
-- `GET /businesses/{business_id}/ml/evaluation` — Model lifecycle metadata, versions, training/validation periods, and MAE/RMSE metrics
+- `GET /businesses/{business_id}/forecast/revenue?horizonMonths=3` — UCI Online Retail pre-trained ML forecast (`XGBoost Regressor`, `uci-retail-xgboost-v1`) + Weighted Moving Average baseline fallback (`3–5` months) / `INSUFFICIENT_HISTORY` (`< 3` months), 4-model benchmark comparison, business causal backtest MAE/RMSE/MAPE, expected cash-flow trend, and explicit dataset limitations
+- `POST /businesses/{business_id}/ml/forecast/train?horizonMonths=3` — Re-run UCI chronological training & expanding walk-forward evaluation (`ml/revenue_forecasting/train.py`), persist `revenue_forecast_model.joblib`, and return refreshed business forecast
+- `GET /businesses/{business_id}/ml/evaluation` — Business causal backtest evaluation metrics, UCI 4-model benchmark table (`WeightedMovingAverage`, `LinearRegression`, `RandomForest`, `XGBoost`), dataset split metadata, and limitations
 - `POST /businesses/{business_id}/scenarios` — Run non-destructive what-if simulation
 - `GET /businesses/{business_id}/scenarios/{scenario_id}` — Retrieve saved simulation
 - `GET /businesses/{business_id}/recommendations` — Verified-metric recommendations (optional Gemini phrasing)

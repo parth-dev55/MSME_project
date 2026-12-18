@@ -14,7 +14,11 @@ import { useDemoWorkspace } from '@/context/DemoWorkspaceContext';
 import { DEFAULT_INGESTION_PREVIEW } from '@/features/transactions/demoUploadData';
 import { uploadCsvFile } from '@/services/endpoints/msmeApi';
 import { IngestionPreviewState, UploadCategory } from '@/types/ingestion';
-import { parseCsvPreview, triggerTemplateDownload } from '@/utils/csvTemplates';
+import {
+  createSampleCsvFile,
+  parseCsvPreview,
+  triggerTemplateDownload,
+} from '@/utils/csvTemplates';
 import { formatInr, formatNumberIN } from '@/utils/formatters';
 
 const CATEGORY_TABS: { id: UploadCategory; label: string }[] = [
@@ -60,18 +64,18 @@ export function DataUploadPage() {
     setStatusMessage(null);
   };
 
-  const handleFile = async (file: File) => {
+  const handleFileForCategory = async (file: File, targetCategory: UploadCategory) => {
     setSelectedFile(file);
     setStatusMessage(null);
     const text = await file.text();
-    const result = parseCsvPreview(text, preview.category);
+    const result = parseCsvPreview(text, targetCategory);
     const sizeLabel =
       file.size >= 1024 * 1024
         ? `${(file.size / (1024 * 1024)).toFixed(2)} MB`
         : `${Math.max(1, Math.round(file.size / 1024))} KB`;
 
     setPreview({
-      category: preview.category,
+      category: targetCategory,
       fileName: file.name,
       fileSizeLabel: sizeLabel,
       progressPercent: 100,
@@ -85,6 +89,20 @@ export function DataUploadPage() {
       issues: result.issues,
     });
     setShowIssues(result.failedRows > 0);
+  };
+
+  const handleFile = async (file: File) => {
+    await handleFileForCategory(file, preview.category);
+  };
+
+  const handleLoadSample = async (
+    variant: 'transactions_12m' | 'transactions_edge' | 'invoices' | 'inventory'
+  ) => {
+    const sample = createSampleCsvFile(variant);
+    await handleFileForCategory(sample.file, sample.category);
+    setStatusMessage(
+      `Loaded ${sample.file.name} into validator preview. Review rows and click Commit to persist to FastAPI.`
+    );
   };
 
   const handleFileInput = (e: ChangeEvent<HTMLInputElement>) => {
@@ -329,6 +347,42 @@ export function DataUploadPage() {
               <Download className="h-3.5 w-3.5" />
               Inventory Template
             </button>
+          </div>
+
+          <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+            <div className="text-xs font-semibold text-slate-700">
+              Prototype Test Datasets (One-Click Load into Validator)
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void handleLoadSample('transactions_12m')}
+                className="rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50"
+              >
+                Load 12M Sample Transactions (24 rows)
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleLoadSample('transactions_edge')}
+                className="rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-50"
+              >
+                Load Validation Edge-Cases (3 error rows)
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleLoadSample('invoices')}
+                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              >
+                Load Sample Invoices (8 rows)
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleLoadSample('inventory')}
+                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              >
+                Load Sample Inventory (6 SKUs)
+              </button>
+            </div>
           </div>
         </section>
 

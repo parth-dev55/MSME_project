@@ -4,7 +4,7 @@
   "selected_model_name": "XGBoost Regressor",
   "best_ml_model_key": "XGBoost",
   "best_ml_model_name": "XGBoost Regressor",
-  "trained_at": "2026-12-18T14:15:43.003853+00:00",
+  "trained_at": "2026-12-18T19:15:36.676671+00:00",
   "target_mode": "relative_to_rolling_mean_3",
   "feature_columns": [
     "lag_1_ratio",

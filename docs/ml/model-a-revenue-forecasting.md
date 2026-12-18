@@ -1,45 +1,33 @@
-# Model A — Revenue Forecasting (Implementation & Evaluation Report)
+# Model A — Revenue Forecasting (UCI Online Retail Pipeline & Integration Report)
 
-> **Status:** Implemented, unit & integration tested, integrated into React Dashboard & Forecast UI, and documented prior to starting Model B.  
-> **Important Disclaimer:** All training and validation metrics below are measured on **synthetic prototype data** (12 monthly observations per demo MSME). Synthetic validation results do not prove real-world predictive accuracy and must not be used for lending decisions.
+> **Status:** Trained on real UCI Online Retail data, evaluated chronologically + walk-forward, saved via `joblib`, integrated into FastAPI & React UI, and verified end-to-end.  
+> **Production Readiness Notice (`is_production_ready: false`):** Only `12` complete monthly observations (`9` causal supervised points) exist after excluding incomplete December 2011 (`8` active trading days). This prototype model is **not production-ready** and must never be used for official credit scoring or lending decisions.
 
-## 1. Module Architecture (`backend/app/ml/`)
+## 1. Dataset & Data Quality (`ml/revenue_forecasting/`)
 
-- `data/revenue_loader.py`: Aggregates persisted `Transaction` inflows (`IN`) and outflows (`OUT`) chronologically per `business_id`.
-- `preprocessing/time_series.py`: Chronological sorting, numeric sanitization, and data-sufficiency thresholds (`MIN_BASELINE_MONTHS = 3`, `MIN_ML_MONTHS = 6`).
-- `features/revenue_features.py`: Strictly causal feature builder (zero future leakage) generating 7 features per month $t$ from observations $\le t - 1$:
-  - `lag_1`, `lag_2`, `lag_3`
-  - `rolling_mean_3`, `rolling_std_3` (volatility)
-  - `mom_growth_1` (`(lag_1 - lag_2) / max(lag_2, 1.0)`)
-  - `trend_index`
-- `models/revenue_regressor.py`: `Pipeline([StandardScaler(), Ridge(alpha=1.0)])` alongside `WeightedMovingAverage(0.5/0.3/0.2)` baseline comparator.
-- `training/revenue_trainer.py`: Strict chronological holdout split (`Apr–Sep 2026` train = 6 samples, `Oct–Dec 2026` holdout test = 3 samples), evaluates MAE & RMSE on the unseen test window, refits on full supervised data for forward projection, and persists the model bundle via `joblib` (`app/ml/artifacts/revenue_forecast_{business_id}.joblib`).
-- `evaluation/regression_metrics.py`: Computes held-out MAE, RMSE, and safe non-zero MAPE.
-- `inference/revenue_predictor.py`: Loads serialized `.joblib` model (or retrains when history changes), generates recursive horizon projections (`Jan–Mar 2027`+), and computes **Expected Cash-Flow Trend** (`predicted_revenue - trailing_3m_avg_expenses`).
-- `services/ml_forecast_service.py`: Orchestrates sufficiency checks (`INSUFFICIENT_HISTORY` < 3 months, `BASELINE_FALLBACK_ONLY` 3–5 months, `SUFFICIENT_FOR_ML` ≥ 6 months).
+- **Source:** UCI Online Retail (ID `352`), stored at `ml/revenue_forecasting/datasets/Online Retail.xlsx`.
+- **Raw Shape:** `541,909` rows × `8` columns (`2010-12-01` to `2011-12-09`).
+- **Cleaning Summary ([`data_quality_report.json`](../../ml/revenue_forecasting/datasets/data_quality_report.json)):**
+  - Exact duplicates removed: `5,268`
+  - Cancellations (`InvoiceNo` starting with `C`) excluded: `9,251`
+  - Non-positive `Quantity <= 0` after dedup: `10,587` | Non-positive `UnitPrice <= 0` after dedup: `2,512`
+  - Missing `CustomerID`: `135,080` (`24.93%`), retained for store-level `Quantity × UnitPrice` revenue.
+  - Clean line items retained: `524,878` (`96.86%`), gross clean revenue **GBP `10,642,110.80`**.
+- **Partial Month Exclusion:** `2011-12` (`8` active days, GBP `637,790.33`) excluded, leaving `12` complete months (`2010-12` through `2011-11`) in [`monthly_revenue.csv`](../../ml/revenue_forecasting/datasets/monthly_revenue.csv).
 
-## 2. Observed Holdout Evaluation Results (Synthetic Demo Datasets)
+## 2. Strictly Causal Features & Evaluation (`train.py` / `evaluate.py`)
 
-Measured live via `GET /api/v1/businesses/{business_id}/forecast/revenue` (`trainSamples = 6`, `testSamples = 3`, training `Apr 2026 – Sep 2026`, validation `Oct 2026 – Dec 2026`):
+- **7 Orthogonal Causal Features (computed from `<= t - 1` + calendar month `t`):**
+  `lag_1_ratio`, `lag_2_ratio`, `rolling_cv_3`, `mom_growth_1m`, `growth_2m`, `month_sin`, `month_cos`, predicting `target_ratio = revenue_t / rolling_mean_3(t)` so the saved model scales cleanly across MSME revenue magnitudes.
+- **Chronological Splits:** Train `2011-03`–`2011-07` (`5`), Validation `2011-08`–`2011-09` (`2`), Held-Out Test `2011-10`–`2011-11` (`2`), plus `4`-step Expanding Walk-Forward (`2011-08`–`2011-11`).
 
-| Business (Synthetic) | Model Version | Ridge MAE | Ridge RMSE | Baseline MAE | Baseline RMSE | Beats Baseline? |
-|---|---|---:|---:|---:|---:|---|
-| **Apex Precision Components** | `rev-ridge-v1.20261218134807` | ₹81,657.89 | ₹86,350.00 | ₹50,333.33 | ₹52,273.32 | No (`false`) |
-| **Kaveri Industrial Works (Demo)** | `rev-ridge-v1.20261218134808` | ₹1,885.82 | ₹1,935.25 | ₹20,400.00 | ₹20,400.00 | Yes (`true`) |
+| Model | Val RMSE (2M) | Test MAE (2M) | Test RMSE (2M) | Test MAPE | 4-Step Walk-Forward RMSE |
+|---|---:|---:|---:|---:|---:|
+| **Weighted Moving Average (0.5/0.3/0.2)** *(Baseline)* | £219,511.47 | £355,907.29 | £370,743.06 | 26.23% | £304,660.22 |
+| **Linear Regression (Scaled Causal Features)** | £420,012.77 | £902,795.23 | £911,028.88 | 70.47% | £876,539.03 |
+| **Random Forest Regressor** | £235,394.06 | £319,800.71 | £334,915.39 | 23.51% | £242,480.11 |
+| **XGBoost Regressor** *(Selected)* | £256,794.85 | £311,156.97 | £325,693.71 | 22.88% | **£216,919.57** |
 
-### Observed Next-3-Month Forecasts (`Jan 2027 – Mar 2027`)
+## 3. FastAPI & React Integration
 
-- **Apex Precision Components:**
-  - `Jan 2027`: ML Predicted `₹4,68,494.00` (Baseline `₹4,65,500.00`, Expected Net Cash `₹1,81,827.33`)
-  - `Feb 2027`: ML Predicted `₹4,99,734.89` (Baseline `₹4,69,250.00`, Expected Net Cash `₹2,13,068.22`)
-  - `Mar 2027`: ML Predicted `₹5,58,205.36` (Baseline `₹4,73,275.00`, Expected Net Cash `₹2,71,538.69`)
-- **Kaveri Industrial Works (Demo):**
-  - `Jan 2027`: ML Predicted `₹10,34,476.18` (Baseline `₹10,15,600.00`, Expected Net Cash `₹3,10,976.18`)
-  - `Feb 2027`: ML Predicted `₹10,63,908.92` (Baseline `₹10,17,400.00`, Expected Net Cash `₹3,40,408.92`)
-  - `Mar 2027`: ML Predicted `₹8,53,974.28` (Baseline `₹10,18,180.00`, Expected Net Cash `₹130,474.28`)
-
-### Interpretation & Known Limitations
-
-1. On **Apex Precision Components**, the mid-year July inflow dip (`₹4,10,000 -> ₹3,50,000`) within a short 6-sample training window caused the Ridge trend coefficient to underperform the simpler 3-month Weighted Moving Average on `Oct–Dec` holdout (`₹86,350` vs `₹52,273` RMSE). The UI surfaces this comparison transparently (`Baseline Stronger`) rather than suppressing baseline results.
-2. On **Kaveri Industrial Works**, where growth is steady, Ridge substantially outperformed the static-weight baseline on the holdout window (`₹1,935` vs `₹20,400` RMSE), though recursive multi-step extrapolation at horizon step 3 exhibits variance due to small sample size ($N = 12$).
-3. Production deployment requires at least 24+ months of real observed business history to model seasonality and run rolling out-of-time cross-validation.
+- `backend/app/ml/inference/uci_predictor.py` & `backend/app/ml/services/ml_forecast_service.py` load `ml/revenue_forecasting/artifacts/revenue_forecast_model.joblib`, apply the identical `preprocess_business_monthly_dataframe` and `build_feature_row_from_history` pipeline to each business's PostgreSQL/SQLite history, enforce sufficiency thresholds (`< 3` `INSUFFICIENT_HISTORY`, `3–5` `BASELINE_FALLBACK_ONLY`, `>= 6` `SUFFICIENT_FOR_ML`), and surface recorded actuals, causal backtest predictions, future forecasts, expected cash-flow trend, UCI model comparison table, and explicit limitations in `RevenueForecastPage.tsx`.

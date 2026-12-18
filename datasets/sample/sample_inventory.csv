@@ -1,0 +1,7 @@
+sku,product_name,quantity,unit_cost,stock_date
+SKU-RM-101,EN24 Alloy Steel Bar Stock (Kg),950,210,2026-12-15
+SKU-RM-102,A356 Aluminum Ingot (Kg),620,265,2026-12-15
+SKU-WIP-201,Semi-Finished Differential Housing,180,920,2026-12-15
+SKU-FG-301,CNC Precision Drive Shaft,240,1150,2026-12-15
+SKU-FG-302,High-Torque Mounting Flange,310,680,2026-12-15
+SKU-PKG-401,Export VCI Packaging Crates,140,190,2026-12-15
