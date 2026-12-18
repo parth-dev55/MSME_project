@@ -1,0 +1,2 @@
+# Serialized joblib model artifacts are generated at runtime
+*.joblib

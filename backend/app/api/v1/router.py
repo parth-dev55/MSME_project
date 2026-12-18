@@ -11,6 +11,7 @@ from app.api.v1 import (
     imports,
     inventory,
     invoices,
+    ml,
     recommendations,
     reports,
     simulation,
@@ -30,6 +31,7 @@ api_v1_router.include_router(analytics.router)
 api_v1_router.include_router(assessment.router)
 api_v1_router.include_router(alerts.router)
 api_v1_router.include_router(forecast.router)
+api_v1_router.include_router(ml.router)
 api_v1_router.include_router(simulation.router)
 api_v1_router.include_router(recommendations.router)
 api_v1_router.include_router(reports.router)

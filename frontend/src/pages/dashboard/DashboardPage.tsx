@@ -1,14 +1,14 @@
-import { Download, Upload } from 'lucide-react';
+import { useEffect } from 'react';
+import { Cpu, Download, Upload } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { CreditReadinessCard } from '@/components/dashboard/CreditReadinessCard';
 import { KpiCard } from '@/components/dashboard/KpiCard';
 import { RevenueExpensesCard } from '@/components/dashboard/RevenueExpensesCard';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useDemoWorkspace } from '@/context/DemoWorkspaceContext';
-import { useDashboardQuery } from '@/hooks/useMsmeQueries';
+import { useDashboardQuery, useRevenueForecastQuery } from '@/hooks/useMsmeQueries';
 import { KpiMetricItem } from '@/types/dashboard';
-import { downloadTextFile } from '@/utils/formatters';
-import { useEffect } from 'react';
+import { downloadTextFile, formatInr } from '@/utils/formatters';
 
 export function DashboardPage() {
   const {
@@ -22,6 +22,7 @@ export function DashboardPage() {
   } = useDemoWorkspace();
 
   const { data: liveData } = useDashboardQuery();
+  const { data: mlForecast } = useRevenueForecastQuery(3);
 
   useEffect(() => {
     if (liveData) {
@@ -204,6 +205,64 @@ export function DashboardPage() {
           />
         </div>
       </div>
+
+      {/* ML Revenue Forecast & Expected Cash-Flow Trend Strip */}
+      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-semibold text-slate-900">
+                ML Revenue Forecast &amp; Expected Cash-Flow Trend
+              </h2>
+              <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800">
+                <Cpu className="h-3 w-3" />
+                {mlForecast?.modelName ?? 'XGBoost Regressor'}
+              </span>
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                Predicted / Estimated
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">
+              {mlForecast?.evaluation
+                ? `${mlForecast.evaluation.validationPeriod}: ML RMSE ${formatInr(mlForecast.evaluation.modelRmse)} vs Baseline ${formatInr(mlForecast.evaluation.baselineRmse)} • Version ${mlForecast.modelVersion}`
+                : 'Trained on UCI Online Retail monthly revenue with strictly causal lag, rolling, growth & calendar features.'}
+            </p>
+          </div>
+          <Link
+            to="/revenue-forecast"
+            className="self-start rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-blue-600 hover:bg-slate-50"
+          >
+            Open Forecast Details →
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {(mlForecast?.forecastSeries ?? []).map((pt) => (
+            <div
+              key={pt.monthKey}
+              className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4"
+            >
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-slate-700">
+                  {pt.monthLabel}
+                </span>
+                <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800">
+                  ML Forecast
+                </span>
+              </div>
+              <div className="mt-2 text-xl font-bold text-slate-900">
+                {formatInr(Number(pt.predictedRevenue))}
+              </div>
+              <div className="mt-1 text-xs text-emerald-700">
+                Expected net cash:{' '}
+                <strong>
+                  {formatInr(Number(pt.expectedNetCashMovement ?? 0), true)}
+                </strong>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     </AppLayout>
   );
 }

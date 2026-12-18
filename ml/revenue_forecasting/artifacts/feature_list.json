@@ -1,0 +1,24 @@
+{
+  "model_feature_columns": [
+    "lag_1_ratio",
+    "lag_2_ratio",
+    "rolling_cv_3",
+    "mom_growth_1m",
+    "growth_2m",
+    "month_sin",
+    "month_cos"
+  ],
+  "all_engineered_columns": [
+    "lag_1_ratio",
+    "lag_2_ratio",
+    "lag_3_ratio",
+    "rolling_cv_3",
+    "mom_growth_1m",
+    "growth_2m",
+    "trend_slope_3m",
+    "month_sin",
+    "month_cos"
+  ],
+  "target_definition": "target_ratio = revenue_t / rolling_mean_3(t); prediction = predicted_ratio * rolling_mean_3(t)",
+  "causality_guarantee": "Every feature at index t is computed strictly from months <= t-1 plus target calendar month sin/cos."
+}

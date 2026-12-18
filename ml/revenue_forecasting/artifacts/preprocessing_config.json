@@ -1,0 +1,12 @@
+{
+  "dataset_name": "UCI Online Retail (ID 352)",
+  "source_url": "https://archive.ics.uci.edu/dataset/352/online+retail",
+  "deduplicate_exact_rows": true,
+  "exclude_cancellations": true,
+  "require_positive_quantity": true,
+  "require_positive_unit_price": true,
+  "exclude_partial_trailing_month": true,
+  "min_active_days_for_complete_month": 15,
+  "zero_fill_missing_months": true,
+  "currency_code": "GBP"
+}

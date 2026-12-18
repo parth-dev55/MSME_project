@@ -1,0 +1,161 @@
+{
+  "generated_at_utc": "2026-12-18T14:07:49.375368+00:00",
+  "dataset_name": "UCI Online Retail (ID 352)",
+  "source_url": "https://archive.ics.uci.edu/dataset/352/online+retail",
+  "currency": "GBP",
+  "raw_shape": {
+    "rows": 541909,
+    "columns": 8
+  },
+  "columns": [
+    "InvoiceNo",
+    "StockCode",
+    "Description",
+    "Quantity",
+    "InvoiceDate",
+    "UnitPrice",
+    "CustomerID",
+    "Country"
+  ],
+  "dtypes": {
+    "InvoiceNo": "object",
+    "StockCode": "object",
+    "Description": "object",
+    "Quantity": "int64",
+    "InvoiceDate": "datetime64[ns]",
+    "UnitPrice": "float64",
+    "CustomerID": "float64",
+    "Country": "object"
+  },
+  "missing_values": {
+    "counts": {
+      "InvoiceNo": 0,
+      "StockCode": 0,
+      "Description": 1454,
+      "Quantity": 0,
+      "InvoiceDate": 0,
+      "UnitPrice": 0,
+      "CustomerID": 135080,
+      "Country": 0
+    },
+    "percentages": {
+      "InvoiceNo": 0.0,
+      "StockCode": 0.0,
+      "Description": 0.2683,
+      "Quantity": 0.0,
+      "InvoiceDate": 0.0,
+      "UnitPrice": 0.0,
+      "CustomerID": 24.9267,
+      "Country": 0.0
+    },
+    "handling_note": "Missing Description values were filled with 'UNKNOWN'. Missing CustomerID values (~24.9% of raw records, representing guest/unidentified orders) were retained for total store revenue aggregation rather than dropping ~25% of sales."
+  },
+  "cleaning_summary": {
+    "invalid_dates_dropped": 0,
+    "invalid_numeric_rows_dropped": 0,
+    "exact_duplicates_detected": 5268,
+    "rows_after_deduplication": 536641,
+    "cancellation_rows_excluded_after_dedup": 9251,
+    "cancellation_value_gbp": -893979.73,
+    "non_positive_quantity_rows_after_dedup": 10587,
+    "non_cancellation_negative_or_zero_qty_rows": 1336,
+    "non_positive_unit_price_rows_after_dedup": 2512,
+    "clean_line_items_retained": 524878,
+    "clean_line_items_retention_pct": 96.86,
+    "gross_clean_revenue": 10642110.8
+  },
+  "date_coverage": {
+    "raw_min_date": "2010-12-01T08:26:00",
+    "raw_max_date": "2011-12-09T12:50:00",
+    "clean_min_date": "2010-12-01T08:26:00",
+    "clean_max_date": "2011-12-09T12:50:00"
+  },
+  "monthly_aggregation": {
+    "complete_months_count": 12,
+    "first_month": "2010-12",
+    "last_month": "2011-11",
+    "excluded_partial_months": [
+      {
+        "month_key": "2011-12",
+        "active_days": 8,
+        "max_transaction_date": "2011-12-09T12:50:00",
+        "observed_revenue": 637790.33,
+        "reason": "Incomplete trailing month extract (ends day 9 with only 8 active trading days, below 15-day threshold)."
+      }
+    ],
+    "monthly_totals": [
+      {
+        "month_key": "2010-12",
+        "revenue": 821452.73,
+        "line_items": 40991,
+        "active_days": 20
+      },
+      {
+        "month_key": "2011-01",
+        "revenue": 689811.61,
+        "line_items": 34060,
+        "active_days": 24
+      },
+      {
+        "month_key": "2011-02",
+        "revenue": 522545.56,
+        "line_items": 26882,
+        "active_days": 24
+      },
+      {
+        "month_key": "2011-03",
+        "revenue": 716215.26,
+        "line_items": 35497,
+        "active_days": 27
+      },
+      {
+        "month_key": "2011-04",
+        "revenue": 536968.49,
+        "line_items": 28882,
+        "active_days": 21
+      },
+      {
+        "month_key": "2011-05",
+        "revenue": 769296.61,
+        "line_items": 35917,
+        "active_days": 25
+      },
+      {
+        "month_key": "2011-06",
+        "revenue": 760547.01,
+        "line_items": 35716,
+        "active_days": 26
+      },
+      {
+        "month_key": "2011-07",
+        "revenue": 718076.12,
+        "line_items": 38395,
+        "active_days": 26
+      },
+      {
+        "month_key": "2011-08",
+        "revenue": 757841.38,
+        "line_items": 34264,
+        "active_days": 26
+      },
+      {
+        "month_key": "2011-09",
+        "revenue": 1056435.19,
+        "line_items": 48900,
+        "active_days": 26
+      },
+      {
+        "month_key": "2011-10",
+        "revenue": 1151263.73,
+        "line_items": 58537,
+        "active_days": 26
+      },
+      {
+        "month_key": "2011-11",
+        "revenue": 1503866.78,
+        "line_items": 82004,
+        "active_days": 26
+      }
+    ]
+  }
+}

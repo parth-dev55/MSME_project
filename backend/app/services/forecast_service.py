@@ -67,6 +67,10 @@ def compute_weighted_moving_average_forecast(
             currency=currency,
             is_synthetic_demo=is_demo,
             method="WEIGHTED_MOVING_AVERAGE_3M",
+            model_name="WeightedMovingAverage(0.5/0.3/0.2)",
+            model_version="baseline-3m-v1",
+            ml_model_used=False,
+            data_sufficiency_status="INSUFFICIENT_HISTORY",
             sufficient_history=False,
             history_months=len(historical),
             input_period=input_period,
@@ -107,6 +111,10 @@ def compute_weighted_moving_average_forecast(
         currency=currency,
         is_synthetic_demo=is_demo,
         method="WEIGHTED_MOVING_AVERAGE_3M",
+        model_name="WeightedMovingAverage(0.5/0.3/0.2)",
+        model_version="baseline-3m-v1",
+        ml_model_used=False,
+        data_sufficiency_status="BASELINE_FALLBACK_ONLY",
         sufficient_history=True,
         history_months=len(historical),
         input_period=input_period,
@@ -119,21 +127,13 @@ def compute_weighted_moving_average_forecast(
 
 class ForecastService:
     def __init__(self, db: Session) -> None:
-        self.repo = FinancialRepository(db)
+        self.db = db
 
     def get_revenue_forecast(
         self,
         business: Business,
         horizon_months: int = 3,
     ) -> RevenueForecastResponse:
-        txs = self.repo.list_transactions(business.id)
-        monthly: dict[tuple[int, int], Decimal] = defaultdict(lambda: Decimal("0.00"))
-        for tx in txs:
-            if tx.direction == "IN":
-                monthly[(tx.transaction_date.year, tx.transaction_date.month)] += Decimal(tx.amount)
-        return compute_weighted_moving_average_forecast(
-            business.currency,
-            business.is_demo,
-            dict(monthly),
-            horizon_months,
-        )
+        from app.ml.services.ml_forecast_service import MlForecastService
+
+        return MlForecastService(self.db).get_forecast(business, horizon_months=horizon_months)

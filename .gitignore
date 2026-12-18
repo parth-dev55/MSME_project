@@ -31,3 +31,6 @@ htmlcov/
 .DS_Store
 Thumbs.db
 *.swp
+
+# Downloaded archives (extracted datasets preserved directly)
+ml/revenue_forecasting/datasets/*.zip

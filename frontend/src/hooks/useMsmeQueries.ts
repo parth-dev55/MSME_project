@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDemoWorkspace } from '@/context/DemoWorkspaceContext';
 import {
   fetchCashFlowAnalytics,
@@ -7,6 +7,7 @@ import {
   fetchRevenueForecast,
   fetchTransactions,
   fetchWorkingCapital,
+  retrainRevenueForecast,
 } from '@/services/endpoints/msmeApi';
 
 export function useDashboardQuery() {
@@ -80,5 +81,23 @@ export function useRevenueForecastQuery(horizonMonths = 3) {
     queryKey: ['forecast', 'revenue', selectedBusiness.id, horizonMonths],
     queryFn: () => fetchRevenueForecast(selectedBusiness.id, horizonMonths),
     enabled: apiConnected,
+  });
+}
+
+export function useRetrainRevenueForecastMutation() {
+  const { selectedBusiness } = useDemoWorkspace();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (horizonMonths: number) =>
+      retrainRevenueForecast(selectedBusiness.id, horizonMonths),
+    onSuccess: (updated, horizonMonths) => {
+      queryClient.setQueryData(
+        ['forecast', 'revenue', selectedBusiness.id, horizonMonths],
+        updated,
+      );
+      void queryClient.invalidateQueries({
+        queryKey: ['forecast', 'revenue', selectedBusiness.id],
+      });
+    },
   });
 }

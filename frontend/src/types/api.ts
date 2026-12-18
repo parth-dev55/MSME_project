@@ -209,22 +209,101 @@ export interface WorkingCapitalApiResponse {
   limitations: string[];
 }
 
+export interface MetricSnapshot {
+  mae: number | null;
+  rmse: number | null;
+  mapePercent: number | null;
+  sampleCount: number;
+}
+
+export interface UciModelComparisonRow {
+  modelKey: string;
+  modelName: string;
+  isBaseline: boolean;
+  isSelected: boolean;
+  validationMetrics: MetricSnapshot;
+  testMetrics: MetricSnapshot;
+  walkForwardMetrics: MetricSnapshot;
+  beatsBaselineOnVal: boolean;
+  beatsBaselineOnTest: boolean;
+  beatsBaselineOnWalkForward: boolean;
+}
+
+export interface UciDatasetSummary {
+  datasetName: string;
+  sourceUrl: string;
+  currency: string;
+  rawRows: number;
+  cleanRows: number;
+  completeMonths: number;
+  supervisedRows: number;
+  completeMonthRange: string;
+  trainMonths: string[];
+  validationMonths: string[];
+  testMonths: string[];
+  excludedPartialMonths: string[];
+  isProductionReady: boolean;
+  selectionCriterion: string;
+}
+
+export interface ModelEvaluationSummary {
+  modelName: string;
+  modelVersion: string;
+  baselineName: string;
+  trainedAt: string;
+  trainingPeriod: string;
+  validationPeriod: string;
+  trainSamples: number;
+  testSamples: number;
+  modelMae: number;
+  modelRmse: number;
+  modelMapePercent: number | null;
+  baselineMae: number;
+  baselineRmse: number;
+  baselineMapePercent: number | null;
+  beatsBaseline: boolean;
+  isSyntheticData: boolean;
+  evaluationCurrency?: string | null;
+  uciWalkForwardRmse?: number | null;
+  uciTestRmse?: number | null;
+  uciTestMapePercent?: number | null;
+  isProductionReady?: boolean;
+  featureWeights: Record<string, number>;
+}
+
 export interface RevenueForecastApiResponse {
   currency: string;
   isSyntheticDemo: boolean;
   method: string;
+  modelName: string;
+  modelVersion: string;
+  mlModelUsed: boolean;
+  dataSufficiencyStatus: string;
   sufficientHistory: boolean;
   historyMonths: number;
   inputPeriod: string;
+  trainingPeriod: string | null;
+  validationPeriod: string | null;
+  forecastPeriod: string | null;
+  trainedAt: string | null;
+  predictionTimestamp: string | null;
+  evaluation: ModelEvaluationSummary | null;
+  datasetSummary?: UciDatasetSummary | null;
+  modelComparison?: UciModelComparisonRow[];
   historicalSeries: {
     monthKey: string;
     monthLabel: string;
     revenue: number;
+    expenses?: number;
+    predictedBacktestRevenue?: number | null;
   }[];
   forecastSeries: {
     monthKey: string;
     monthLabel: string;
     predictedRevenue: number;
+    baselineRevenue?: number | null;
+    expectedExpensesEstimate?: number | null;
+    expectedNetCashMovement?: number | null;
     isForecast: boolean;
   }[];
   formulaBasis: {

@@ -94,6 +94,18 @@ export async function fetchRevenueForecast(
   return data;
 }
 
+export async function retrainRevenueForecast(
+  businessId: string,
+  horizonMonths = 3
+): Promise<RevenueForecastApiResponse> {
+  const { data } = await httpClient.post<RevenueForecastApiResponse>(
+    `/businesses/${businessId}/ml/forecast/train`,
+    null,
+    { params: { horizonMonths } }
+  );
+  return data;
+}
+
 export async function uploadCsvFile(
   businessId: string,
   category: UploadCategory,

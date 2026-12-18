@@ -63,6 +63,7 @@ msme-pulse/
 │   │   ├── api/v1/{router,auth,business,imports,transactions,invoices,inventory,dashboard,analytics,assessment,alerts,forecast,simulation,recommendations,reports}.py
 │   │   ├── services/
 │   │   ├── repositories/
+│   │   ├── ml/                   # ML pipelines, joblib artifacts & evaluation
 │   │   ├── utils/
 │   │   └── seed/demo_data.py
 │   └── tests/
