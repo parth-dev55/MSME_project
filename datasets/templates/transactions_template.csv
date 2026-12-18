@@ -1,0 +1,4 @@
+transaction_date,description,amount,direction,category,counterparty
+2026-01-03,Customer payment,125000,IN,CUSTOMER_RECEIPT,ABC Traders
+2026-01-05,Raw material purchase,45000,OUT,RAW_MATERIAL,XYZ Supply
+2026-01-08,Electricity bill,8000,OUT,UTILITIES,Power Company

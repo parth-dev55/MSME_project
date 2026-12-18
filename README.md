@@ -3,37 +3,36 @@
 **AI-Powered MSME Financial Intelligence & Credit Readiness Platform**  
 **Problem statement:** FT-06 — AI-Powered MSME Credit & Business Health Assessment
 
-MSME Pulse turns fragmented business records—transactions, sales, invoices and inventory—into an understandable financial-health view. It calculates financial indicators, highlights potential risks, forecasts revenue when enough history exists, supports what-if scenarios and provides actionable improvement suggestions.
+MSME Pulse turns fragmented business records—transactions, sales, invoices and inventory—into an understandable financial-health view. It calculates deterministic financial indicators, highlights potential risks, forecasts revenue when enough history exists, supports non-destructive what-if scenarios and provides actionable improvement suggestions.
 
 > **Important:** This is a hackathon prototype. Its readiness assessment is indicative only. It is not an official credit score, probability of default, loan approval or lending decision.
 
 ## Core capabilities
 
-- MSME business profile and demo mode.
-- CSV import for transactions, invoices and inventory.
+- MSME business profile, JWT authentication, and clearly labelled demo mode.
+- CSV import for transactions, invoices and inventory with downloadable templates.
 - File and row validation, normalization and duplicate detection.
 - Financial dashboard: revenue, expenses, cash movement, receivables and working-capital indicators.
-- Explainable, rule-based credit-readiness assessment with data-completeness indicator.
+- Explainable, rule-based credit-readiness assessment with separate data-completeness indicator.
 - Early-warning rules for declining revenue, cash pressure and overdue receivables.
-- Revenue forecast using a clearly identified baseline method.
+- Revenue forecast using a clearly identified baseline method (plus optional FastAPI ML service).
 - What-if simulator for revenue, expenses and collection assumptions.
-- Recommendations based on verified metrics; optional LLM wording.
-- Financial-health report/export.
+- Recommendations based on verified metrics; optional server-side Gemini wording with deterministic fallback.
+- Financial-health report and export.
 
-## Recommended technology stack
+## Technology stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React, TypeScript, Tailwind CSS, Recharts |
-| Backend | Java 21, Spring Boot 3.x, Spring Security, Spring Data JPA |
-| Database | PostgreSQL |
-| Cache | Redis (optional) |
-| Analytics service | Python, FastAPI, Pandas, NumPy (optional) |
-| ML | Scikit-learn (only where justified by data) |
-| AI explanations | Gemini API (optional, server-side only) |
-| Local environment | Docker Compose |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, Recharts, Axios, React Router, TanStack Query |
+| Backend | Java 21, Spring Boot 3.4, Spring Security, JWT (jjwt), Spring Data JPA, Hibernate, Bean Validation, Flyway, SpringDoc OpenAPI, Maven Wrapper |
+| Database | PostgreSQL 16 |
+| Cache | Redis 7 (optional read cache) |
+| ML / Analytics service | Python 3, FastAPI, Uvicorn, Pandas, NumPy, Scikit-learn, Pydantic |
+| AI explanations | Gemini API (optional, server-side wording only) |
+| Local environment & DevOps | Docker, Docker Compose, Git, Environment variables |
 
-Build the MVP as a **Spring Boot modular monolith**. A separate Python analytics service is optional. Kafka, NiFi and Kubernetes are future-scope technologies, not prerequisites.
+The MVP is structured as a **Spring Boot modular monolith** (`com.msmepulse`) alongside a stateless Python FastAPI `ml-service`. Kafka, NiFi and Kubernetes are future-scope technologies, not MVP prerequisites.
 
 ## Repository structure
 
@@ -41,77 +40,158 @@ Build the MVP as a **Spring Boot modular monolith**. A separate Python analytics
 msme-pulse/
 ├── README.md
 ├── docs.md
+├── .gitignore
 ├── .env.example
 ├── docker-compose.yml
-├── frontend/
-├── backend/
-└── ml-service/       # optional
+├── frontend/                     # React + TypeScript + Vite + Tailwind SPA
+│   ├── package.json
+│   ├── vite.config.ts
+│   ├── tsconfig.json
+│   ├── tailwind.config.js
+│   ├── postcss.config.js
+│   ├── Dockerfile
+│   ├── .env.example
+│   └── src/
+│       ├── assets/{images,icons,fonts}/
+│       ├── components/{common,layout,charts,dashboard,ui}/
+│       ├── pages/{auth,dashboard,financial-analytics,cash-flow,credit-readiness,risk-monitoring,revenue-forecast,what-if-simulator,ai-advisor,data-upload,reports,business-profile}/
+│       ├── features/{authentication,business,transactions,analytics,assessment,alerts,forecasting,simulation,recommendations}/
+│       ├── services/{api,endpoints}/
+│       └── {hooks,context,store,routes,types,utils,constants,schemas,styles}/
+├── backend/                      # Spring Boot 3 modular monolith
+│   ├── pom.xml
+│   ├── mvnw / mvnw.cmd
+│   ├── Dockerfile
+│   └── src/
+│       ├── main/java/com/msmepulse/
+│       │   ├── MsmePulseApplication.java
+│       │   ├── config/{SecurityConfig,RedisConfig,CorsConfig,OpenApiConfig}.java
+│       │   ├── common/{exception,response,enums,constants,util,audit}/
+│       │   ├── security/{jwt,filter,authentication,authorization}/
+│       │   ├── auth/ business/ ingestion/ transaction/ invoice/ inventory/
+│       │   ├── analytics/ assessment/ risk/ forecasting/ simulation/
+│       │   └── recommendation/ report/ dashboard/
+│       ├── main/resources/
+│       │   ├── application.yml
+│       │   ├── application-dev.yml
+│       │   ├── application-prod.yml
+│       │   ├── application-test.yml
+│       │   └── db/migration/
+│       └── test/java/com/msmepulse/{unit,integration}/
+├── ml-service/                   # Stateless FastAPI forecasting/prediction service
+│   ├── requirements.txt
+│   ├── Dockerfile
+│   ├── .env.example
+│   ├── app/{main.py,api/routes/,core/,schemas/,services/,models/baseline/,preprocessing/,utils/}
+│   └── tests/
+├── infrastructure/
+│   ├── docker/nginx.conf
+│   ├── postgres/init.sql
+│   └── redis/redis.conf
+├── datasets/
+│   ├── sample/
+│   ├── synthetic/
+│   └── templates/{transactions_template,invoices_template,inventory_template}.csv
+├── docs/
+│   ├── architecture/system-architecture.md
+│   ├── api/api-contracts.md
+│   ├── database/entity-relationship.md
+│   └── implementation/phased-roadmap.md
+└── scripts/
 ```
 
-See [`docs.md`](./docs.md) for the full requirements, architecture, workflow, data model, API contract, implementation plan, security guidance, test plan, demo script and AI-agent instructions.
+See [`docs.md`](./docs.md) and the files under [`docs/`](./docs/) for full architecture, entity-relationship design, API contracts, security guidance, test plan, demo script and implementation roadmap.
 
 ## Local setup
 
 ### Prerequisites
 
-- Java 21
-- Maven 3.9+ (or the project's Maven wrapper)
-- Node.js LTS and npm
-- PostgreSQL 15+
-- Docker Desktop (recommended)
-- Python 3.11+ only if the optional ML service is used
+- Java 21+ JDK (project compiles targeting Java 21 via `--release 21`)
+- Maven Wrapper (`./mvnw` / `.\mvnw.cmd`, included in `backend/`) or Maven 3.9+
+- Node.js 20 LTS+ and npm
+- PostgreSQL 16+ (or Docker Desktop)
+- Redis 7+ (optional; disabled by default in `dev` profile)
+- Python 3.11+ with `venv` for `ml-service`
+- Docker Desktop (recommended for full-stack container orchestration)
 
 ### Environment configuration
 
-Create local environment files from `.env.example`. Never commit secrets.
+Create local environment files from `.env.example` (root, `frontend/.env.example`, and `ml-service/.env.example`). Never commit `.env` or secrets.
 
-Typical backend variables (confirm actual names against the implementation):
+Key root variables:
 
 ```env
+POSTGRES_DB=msme_pulse
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=change_me_db_password
 SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/msme_pulse
 SPRING_DATASOURCE_USERNAME=postgres
-SPRING_DATASOURCE_PASSWORD=change_me
+SPRING_DATASOURCE_PASSWORD=change_me_db_password
+JWT_SECRET=change_me_replace_with_a_secure_64_char_random_hex_secret_key_here
 REDIS_HOST=localhost
 REDIS_PORT=6379
 ML_SERVICE_URL=http://localhost:8001
 GEMINI_API_KEY=
+VITE_API_BASE_URL=http://localhost:8080/api/v1
 ```
 
-### Run backend
+### Installation & Running
+
+#### Option 1: Docker Compose (full stack)
 
 ```bash
-cd backend
-./mvnw spring-boot:run
+cp .env.example .env
+docker compose up --build
 ```
 
-Windows PowerShell:
+#### Option 2: Run services individually
+
+**Backend (Windows PowerShell):**
 
 ```powershell
 cd backend
+.\mvnw.cmd test
 .\mvnw.cmd spring-boot:run
 ```
 
-If no Maven wrapper exists, use `mvn spring-boot:run`.
+**Backend (macOS / Linux):**
 
-### Run frontend
+```bash
+cd backend
+./mvnw test
+./mvnw spring-boot:run
+```
+
+**Frontend:**
 
 ```bash
 cd frontend
 npm install
+npm run build
 npm run dev
 ```
 
-### Run optional ML service
+**Python ML Service (Windows PowerShell):**
+
+```powershell
+cd ml-service
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pytest
+uvicorn app.main:app --reload --port 8001
+```
+
+**Python ML Service (macOS / Linux):**
 
 ```bash
 cd ml-service
 python -m venv .venv
-# Activate the environment, then:
+source .venv/bin/activate
 pip install -r requirements.txt
+pytest
 uvicorn app.main:app --reload --port 8001
 ```
-
-These are target commands for the proposed structure. If the existing repository uses different folders or scripts, inspect and follow its current setup rather than blindly creating duplicate scaffolding.
 
 ## User workflow
 
@@ -150,7 +230,7 @@ flowchart TD
 ## Rules for developers and coding agents
 
 - Read `docs.md` completely before implementing features.
-- Inspect the existing repository before changing it; preserve working code.
+- Preserve existing working code; avoid unnecessary rewrites.
 - Use `BigDecimal` for money in Java; never use `double`/`float` for currency.
 - PostgreSQL is the source of truth; Redis is an optional cache.
 - Keep controllers thin; use DTOs, services, repositories and validation.
